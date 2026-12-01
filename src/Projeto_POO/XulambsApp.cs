@@ -370,6 +370,15 @@ namespace XulambsFoods
             } while (opcao != 0);
         }
 
+        private static void ClientesAlfabeticos()
+        {
+            Comparison<Cliente> alfabetica =
+                (cli1, cli2) => cli1.ToString().CompareTo(cli2.ToString());
+
+            Cliente ultimoCliente = clientes.Maior(alfabetica);
+
+            Console.WriteLine(ultimoCliente.ToString());
+        }
         private static void MaiorGastador() {
             Cabecalho();
             Console.WriteLine("Maior cliente do Xulambs Foods:");
@@ -386,6 +395,20 @@ namespace XulambsFoods
             Console.WriteLine(maior);
         }
 
+        private static void PedidosDoDia2()
+        {
+            Cabecalho();
+            Console.WriteLine("Pedidos filtrados por uma data:");
+            Console.Write("Digite a data (dd/mm/aaaa): ");
+            string data = Console.ReadLine();
+
+           Func<Pedido,bool> condicao = (ped) => ped.ToString().Contains(data);
+            Func<Pedido, double> soma = (p) => p.PrecoAPagar();
+            // listaPedidos.Where((ped) => ped.ToString().Contains(data))
+            //                .Select((p) => p.PrecoAPagar())
+            //                .Sum();
+                   Console.WriteLine(pedidos.filtrarESomar(condicao, soma));
+        }
         private static void PedidosDoDia() {
             Cabecalho();
             Console.WriteLine("Pedidos filtrados por uma data:");
@@ -398,9 +421,17 @@ namespace XulambsFoods
 
             Console.WriteLine(pedidos.RelatorioFiltrado(condicao, relat));
         }
+        
+        private static void MediaPedidos()
+        {
+            double media = pedidos.Media(p => p.PrecoAPagar());
+        }
 
         private static void TotalVendido() {
             Cabecalho();
+            List<Pedido> lp = new List<Pedido>();
+            double total = lp.Sum((ped) => ped.PrecoAPagar());
+            
             Func<Pedido, double> funcao = (ped) => ped.PrecoAPagar();
             double valor = pedidos.Somar(funcao);
             Console.WriteLine($"Total vendido pelo restaurante: {valor:C2}");

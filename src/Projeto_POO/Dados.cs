@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.Intrinsics.Arm;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -9,34 +10,42 @@ namespace XulambsFoods
 {
     public class Dados<T>
     {
-        private LinkedList<T> meusDados;
+        private Dictionary<int, T> meusDados;
+        private ICollection<T> dadosLista;
 
         public Dados()
         {
-            meusDados = new LinkedList<T>();
+            meusDados = new Dictionary<int, T>();
         }
 
-        public Dados(ICollection<T> lista) {
-            meusDados = new LinkedList<T>(lista);
+        public Dados(ICollection<T> lista) { 
+            meusDados = new Dictionary<int, T>();
+            foreach (T dado in lista)
+            {
+                meusDados.Add(dado.GetHashCode(), dado);
+            }
+            dadosLista = meusDados.Values;
         }
 
         public int Adicionar(T novoElemento)
         {
             if (novoElemento == null)
                 throw new ArgumentNullException();
-            meusDados.AddLast(novoElemento);
+            meusDados.Add(novoElemento.GetHashCode(),novoElemento);
+            dadosLista.Add(novoElemento);
             return meusDados.Count;
         }
 
         public T Localizar(int codigo)
         {
             T localizado = default;
-            for (int i = 0; i < meusDados.Count && localizado == null; i++)
-            {
-                T candidato = meusDados.ElementAt(i);
-                if (candidato.GetHashCode() == codigo)
-                    localizado = candidato;
-            }
+            meusDados.TryGetValue(codigo, out localizado);
+            //for (int i = 0; i < meusDados.Count && localizado == null; i++)
+            //{
+            //    T candidato = meusDados.ElementAt(i);
+            //    if (candidato.GetHashCode() == codigo)
+            //        localizado = candidato;
+            //}
             return localizado;
         }
 
@@ -47,14 +56,20 @@ namespace XulambsFoods
 
         public void Atualizar(Action<T> metodo)
         {
-            foreach (T dado in meusDados)
+            
+            foreach (T dado in dadosLista)
             {
                 metodo.Invoke(dado);
             }
         }
 
+        public double Media(Func<T, double> funcao)
+        {
+            return dadosLista.Average(funcao);
+        }
+
         public double Somar(Func<T, double> funcao) {
-            return meusDados.Sum(funcao);
+            return dadosLista.Sum(funcao);
 
             //double valor = 0d;
             //foreach(T dado in meusDados) {
@@ -63,28 +78,42 @@ namespace XulambsFoods
             //return valor;
         }
 
-        public LinkedList<T> Filtrar(Predicate<T> condicao) {
-            LinkedList<T> filtro = new LinkedList<T>();
-            foreach (T dado in meusDados) {
-                if (condicao.Invoke(dado))
-                    filtro.AddLast(dado);
-            }
-            return filtro;
+        public double filtrarESomar(Func<T, bool> condicao,
+                                  Func<T, double> funcao)
+        {
+            return dadosLista.Where(condicao)
+                             .Select(funcao)
+                             .Sum();
+        }
+        public IEnumerable<T> Filtrar(Func<T, bool> condicao) {
+            
+            return dadosLista.Where(condicao);
+
+            //LinkedList<T> filtro = new LinkedList<T>();
+            //foreach (T dado in dadosLista) {
+            //    if (condicao.Invoke(dado))
+            //        filtro.AddLast(dado);
+            //}
+            //return filtro;
         }
 
         public string Relatorio(Func<T, string> relatorio) {
             StringBuilder sb = new StringBuilder(); ;
-            foreach (T dado in meusDados) {
+            foreach (T dado in dadosLista) {
                 sb.AppendLine($"{relatorio.Invoke(dado)}");
             };
             return sb.ToString(); ;
         }
 
-        public string RelatorioFiltrado(Predicate<T> condicao, 
+        public string RelatorioFiltrado(Func<T, bool> condicao, 
                                         Func<T, string> relatorio
                                         ) {
-            Dados<T> listaFiltrada = new Dados<T>(Filtrar(condicao));
-            return Relatorio(relatorio);
+            return dadosLista.Where(condicao)
+                             .Select(relatorio)
+                             .Aggregate((s1, s2) => $"{s1}\t{s2}\n");
+
+            //Dados<T> listaFiltrada = new Dados<T>(Filtrar(condicao));
+            //return Relatorio(relatorio);
 
             //StringBuilder sb = new StringBuilder();
             //foreach (T dado in meusDados) {
@@ -96,19 +125,24 @@ namespace XulambsFoods
             //return sb.ToString();
         }
 
-        public T Maior(Comparison<T> comparacao) {
-            T maior = meusDados.ElementAt(0);
-            foreach (T dado in meusDados) {
-                if (comparacao.Invoke(dado, maior) > 0)
-                    maior = dado;
-            }
-            return maior;
-        }
-
-        public T Maiorzao(Comparison<T> comparacao) {
+        public IEnumerable<T> DadosOrdenados(Comparison<T> comparacao)
+        {
             Comparer<T> comparador = Comparer<T>.Create(comparacao);
 
-            return meusDados.Max(comparador);
+            return dadosLista.Order(comparador);
         }
+        public T Maior(Comparison<T> comparacao) {
+            Comparer<T> comparador = Comparer<T>.Create(comparacao);
+            return dadosLista.Max(comparador);
+
+            //T maior = dadosLista.ElementAt(0);
+            //foreach (T dado in dadosLista) {
+            //    if (comparacao.Invoke(dado, maior) > 0)
+            //        maior = dado;
+            //}
+            //return maior;
+        }
+
+        
     }
 }
