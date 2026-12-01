@@ -1,14 +1,15 @@
 ﻿
 
+using System.ComponentModel;
 using System.Text;
 
 namespace XulambsFoods
 {
     public class XulambsApp
     {
-        static LinkedList<Pedido> pedidos;
-        static LinkedList<Cliente> clientes;
-        static string versao = "0.7";
+        static Dados<Pedido> pedidos;
+        static Dados<Cliente> clientes;
+        static string versao = "0.8";
 
         #region utilidades
         static void Pausa()
@@ -44,10 +45,14 @@ namespace XulambsFoods
         #region configuração
         static void Config()
         {
-            pedidos = new LinkedList<Pedido>();
-            clientes= new LinkedList<Cliente>();
-
-
+            List<Cliente> cli = GeradorClientes.gerarClientes();
+            List<Pedido> ped = GeradorPedidos.gerarPedidos(
+                                DateTime.Now.AddDays(-20),
+                                DateTime.Now,
+                                cli,
+                                9);                
+            pedidos = new Dados<Pedido>(ped);
+            clientes = new Dados<Cliente>(cli);
         }
         #endregion
 
@@ -61,9 +66,13 @@ namespace XulambsFoods
             menu.AppendLine("2 - Alterar pedido");
             menu.AppendLine("3 - Relatório de pedido");
             menu.AppendLine("4 - Fechar pedido");
-            menu.AppendLine("=====================");
-            menu.AppendLine("5 - Cadastrar cliente");
-            menu.AppendLine("6 - Mostrar dados de um cliente");
+            menu.AppendLine("===================");
+            menu.AppendLine("5 - Listar clientes");
+            menu.AppendLine("6 - Resumo do cliente");
+            menu.AppendLine("7 - Atualizar clientes");
+            menu.AppendLine("8 - Total vendido");
+            menu.AppendLine("9 - Pedidos de um dia");
+            menu.AppendLine("10 - Cliente que mais gastou");
 
             menu.AppendLine("0 - Finalizar");
             menu.Append("Sua opção: ");
@@ -238,7 +247,7 @@ namespace XulambsFoods
             int opcao = LerInteiro();
             return opcao switch
             {
-                1 => new PedidoLocal(),
+                1 => new PedidoLocal(DateTime.Now),
                 2 => CriarPedidoEntrega()
             };
 
@@ -258,7 +267,7 @@ namespace XulambsFoods
             } while (resp.ToLower().Equals("s"));
 
             ImprimirDados(novoPedido);
-            pedidos.AddLast(novoPedido);
+            pedidos.Adicionar(novoPedido);
         }
 
         static void RelatorioPedido()
@@ -266,7 +275,7 @@ namespace XulambsFoods
             Cabecalho();
             Console.Write("Número do pedido: ");
             int codigo = LerInteiro();
-            Pedido pedido = Localizar(codigo, pedidos);   //conversão segura: objeto ou nulo
+            Pedido pedido = pedidos.Localizar(codigo);   //conversão segura: objeto ou nulo
             ImprimirDados(pedido);
         }
 
@@ -276,13 +285,9 @@ namespace XulambsFoods
             Console.Write("Número do pedido: ");
             int codigo = LerInteiro();
 
-            Pedido pedido = Localizar(codigo, pedidos);   //conversão segura: objeto ou nulo
-
-            Console.Write("Código do cliente: ");
-            int codigoCli = LerInteiro();
-
-            Cliente cliente = Localizar(codigoCli, clientes);
-
+            Pedido pedido = pedidos.Localizar(codigo);   //conversão segura: objeto ou nulo
+            Cliente cliente= clientes.Localizar(1);
+          
             pedido?.FecharPedido();             //null safety: só executa se o pedido existir
             cliente?.RegistrarPedido(pedido);
 
@@ -293,8 +298,8 @@ namespace XulambsFoods
         {
             Cabecalho();
             Console.Write("Número do pedido: ");
-            int codigo = LerInteiro();          
-            Pedido pedido = Localizar(codigo, pedidos) as Pedido;   //conversão segura: objeto ou nulo
+            int codigo = LerInteiro();
+            Pedido pedido = pedidos.Localizar(codigo);//conversão segura: objeto ou nulo
             
             if (pedido != null)
             {
@@ -324,18 +329,7 @@ namespace XulambsFoods
             };
         }
 
-        static T Localizar<T>(int codigo, LinkedList<T> lista)
-        {
-            T localizado = default;
-            for (int i = 0; i < lista.Count && localizado == null; i++)
-            {
-                T candidato = lista.ElementAt(i);
-                if (candidato.GetHashCode() == codigo)
-                    localizado = candidato;
-            }
-            return localizado;
-        }
-        #endregion
+         #endregion
 
         #region clientes
         public static void CadastrarCliente()
@@ -357,28 +351,90 @@ namespace XulambsFoods
             {
                 opcao = MenuPrincipal();
                 Action ac =
-                opcao switch
-                {
-                    1 => () => CriarPedido(),
-                    2 => () => AlterarPedido(),
-                    3 => () => RelatorioPedido(),
-                    4 => () => FecharPedido(),
-                    5 => () => CadastrarCliente(),
-                    6 => () => MostrarCliente(),
-                    _ => () => Pausa()
-                };
+                        opcao switch
+                        {
+                            1 => () => CriarPedido(),
+                            2 => () => AlterarPedido(),
+                            3 => () => RelatorioPedido(),
+                            4 => () => FecharPedido(),
+                            5 => () => ListarClientes(),
+                            6 => () => RelatorioCliente(),
+                            7 => () => AtualizarClientes(),
+                            8 => () => TotalVendido(),
+                            9 => () => PedidosDoDia(),
+                            10 => () => MaiorGastador(),
+                            _ => () => Pausa()
+                        };
                 ac.Invoke();
                 Pausa();
             } while (opcao != 0);
         }
 
-        private static void MostrarCliente()
-        {
-            Console.Write("ID do cliente: ");
-            int id = LerInteiro();
-            Cliente cliente = Localizar(id, clientes);
-            ImprimirDados(cliente);
+        private static void MaiorGastador() {
+            Cabecalho();
+            Console.WriteLine("Maior cliente do Xulambs Foods:");
+          
+            Comparison<Cliente> comparacao =
+                (cli1, cli2) => {
+                    double diferenca = cli1.TotalGasto() - cli2.TotalGasto();
+                    if (diferenca == 0)
+                        return 0;
+                    return diferenca > 0 ? 1 : -1;
+                };
+           
+            Cliente maior = clientes.Maior(comparacao);
+            Console.WriteLine(maior);
+        }
 
+        private static void PedidosDoDia() {
+            Cabecalho();
+            Console.WriteLine("Pedidos filtrados por uma data:");
+            Console.Write("Digite a data (dd/mm/aaaa): ");
+            string data = Console.ReadLine();
+
+            Predicate<Pedido> condicao = (ped) => ped.ToString().Contains(data);
+            Func<Pedido, string> relat =
+                (p) => $"Pedido nº{p.GetHashCode()} - Valor: {p.PrecoAPagar():C2}";
+
+            Console.WriteLine(pedidos.RelatorioFiltrado(condicao, relat));
+        }
+
+        private static void TotalVendido() {
+            Cabecalho();
+            Func<Pedido, double> funcao = (ped) => ped.PrecoAPagar();
+            double valor = pedidos.Somar(funcao);
+            Console.WriteLine($"Total vendido pelo restaurante: {valor:C2}");
+        }
+
+        private static void ListarClientes() {
+            Cabecalho();
+            Console.WriteLine("Clientes Xulambs");
+            Console.WriteLine(clientes.ToString());
+        }
+                
+
+        private static void AtualizarClientes()
+        {
+            Cabecalho();
+            Action<Cliente> metodo = (cli) => cli.AtualizarCategoria();
+            clientes.Atualizar(metodo);
+            Console.WriteLine("Clientes atualizados");
+        }
+
+        private static void EncerrarExpediente()
+        {
+            Cabecalho();
+            Action<Pedido> metodo = (ped) => ped.FecharPedido();
+            pedidos.Atualizar(metodo);
+            Console.WriteLine("Pedidos fechados.");
+        }
+
+        private static void RelatorioCliente()
+        {
+            Cabecalho();
+            int cod = LerInteiro();
+            Cliente cli = clientes.Localizar(cod);
+            Console.WriteLine(cli.RelatorioPedidos());
         }
     }
 }

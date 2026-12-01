@@ -15,5 +15,9 @@ namespace XulambsFoods
         {
             return (pedido.PrecoAPagar() > ValorMinimo) ? DescontoFixo : 0d;
         }
+
+        public override string ToString() {
+            return "Xulambs Junior";
+        }
     }
 }
