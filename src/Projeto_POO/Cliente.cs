@@ -15,23 +15,36 @@ namespace XulambsFoods
 
         public Cliente(string nome, int id)
         {
-            _id = id;
+            if (!nome.Contains(" "))
+                throw new ArgumentException("Nome e sobrenome são obrigatórios");
+            if (id <= 0)
+                throw new ArgumentOutOfRangeException("Só números positivos");
+
             _nome = nome;
+            _id = id;
+            _categoria = new XulambsJunior();
             _pedidos = new Stack<Pedido>();
             _categoria = new XulambsJunior();
         }
 
+        public void AtualizarCategoria()
+        {
+            _categoria = .....
+        }
+
         public int RegistrarPedido(Pedido novo)
         {
+            if (novo == null)
+                throw new ArgumentNullException();
             _pedidos.Push(novo);
-            double desconto = _categoria.DefinirDesconto(novo);
+            double desconto = _categoria.DescontoPedido(novo);
             novo.AplicarDesconto(desconto);
             return _pedidos.Count;
         }
-        
+
         public double TotalGasto()
         {
-            double valor = 0d;
+            double valor = 0;
             foreach (Pedido p in _pedidos)
             {
                 valor += p.PrecoAPagar();
@@ -41,13 +54,12 @@ namespace XulambsFoods
 
         public string RelatorioPedidos()
         {
-            StringBuilder relat = new StringBuilder(ToString());
-            
+            StringBuilder relatorio = new StringBuilder(ToString());
             foreach (Pedido p in _pedidos)
             {
-                relat.Append($"\n{p}");
+                relatorio.Append($"\n{p}");
             }
-            return relat.ToString();
+            return relatorio.ToString();
         }
 
         public override string ToString()

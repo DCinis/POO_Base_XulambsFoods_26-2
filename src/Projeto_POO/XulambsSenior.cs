@@ -8,15 +8,14 @@ namespace XulambsFoods
 {
     public class XulambsSenior : IFidelidade
     {
-        private const double DescontoProporcional = 0.15;
+        private const double Proporcao = 0.15;
         private const int PedidosParaCupom = 6;
+        private int quantPedidos;
         private const double ValorCupom = 10;
 
-        private int quantPedidos = 0;
-
-        public double DefinirDesconto(Pedido pedido)
+        public double DescontoPedido(Pedido pedido)
         {
-            double desconto = pedido.PrecoAPagar() * DescontoProporcional;
+            double desconto = pedido.PrecoAPagar() * Proporcao;
             if (quantPedidos % PedidosParaCupom == 0)
                 desconto += ValorCupom;
             quantPedidos++;

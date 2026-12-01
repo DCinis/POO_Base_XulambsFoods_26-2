@@ -8,7 +8,7 @@ namespace XulambsFoods
     {
         static LinkedList<Pedido> pedidos;
         static LinkedList<Cliente> clientes;
-        static string versao = "0.6";
+        static string versao = "0.7";
 
         #region utilidades
         static void Pausa()
@@ -45,9 +45,8 @@ namespace XulambsFoods
         static void Config()
         {
             pedidos = new LinkedList<Pedido>();
-            clientes = new LinkedList<Cliente>();
-            Cliente xulambinho = new Cliente("Jonny Boy", 1);
-            clientes.AddLast(xulambinho);
+            clientes= new LinkedList<Cliente>();
+
 
         }
         #endregion
@@ -62,9 +61,10 @@ namespace XulambsFoods
             menu.AppendLine("2 - Alterar pedido");
             menu.AppendLine("3 - Relatório de pedido");
             menu.AppendLine("4 - Fechar pedido");
-            menu.AppendLine("===================");
-            menu.AppendLine("5 - Resumo do cliente");
-            menu.AppendLine("6 - Atualizar clientes");
+            menu.AppendLine("=====================");
+            menu.AppendLine("5 - Cadastrar cliente");
+            menu.AppendLine("6 - Mostrar dados de um cliente");
+
             menu.AppendLine("0 - Finalizar");
             menu.Append("Sua opção: ");
             Console.Write(menu.ToString());
@@ -266,7 +266,7 @@ namespace XulambsFoods
             Cabecalho();
             Console.Write("Número do pedido: ");
             int codigo = LerInteiro();
-            Pedido pedido = Localizar<Pedido>(codigo, pedidos);   //conversão segura: objeto ou nulo
+            Pedido pedido = Localizar(codigo, pedidos);   //conversão segura: objeto ou nulo
             ImprimirDados(pedido);
         }
 
@@ -276,11 +276,16 @@ namespace XulambsFoods
             Console.Write("Número do pedido: ");
             int codigo = LerInteiro();
 
-            Pedido pedido = Localizar<Pedido>(codigo, pedidos);   //conversão segura: objeto ou nulo
-            Cliente cliente= Localizar<Cliente>(1, clientes);
-          
+            Pedido pedido = Localizar(codigo, pedidos);   //conversão segura: objeto ou nulo
+
+            Console.Write("Código do cliente: ");
+            int codigoCli = LerInteiro();
+
+            Cliente cliente = Localizar(codigoCli, clientes);
+
             pedido?.FecharPedido();             //null safety: só executa se o pedido existir
-            cliente.RegistrarPedido(pedido);
+            cliente?.RegistrarPedido(pedido);
+
             ImprimirDados(pedido);
         }
 
@@ -289,7 +294,7 @@ namespace XulambsFoods
             Cabecalho();
             Console.Write("Número do pedido: ");
             int codigo = LerInteiro();          
-            Pedido pedido = Localizar(codigo, pedidos);   //conversão segura: objeto ou nulo
+            Pedido pedido = Localizar(codigo, pedidos) as Pedido;   //conversão segura: objeto ou nulo
             
             if (pedido != null)
             {
@@ -332,6 +337,18 @@ namespace XulambsFoods
         }
         #endregion
 
+        #region clientes
+        public static void CadastrarCliente()
+        {
+            Cabecalho();
+            Console.Write("Nome: ");
+            string nome = Console.ReadLine();
+            Console.Write("Id: ");
+            int id = LerInteiro();
+            Cliente novo = new Cliente(nome, id);
+            clientes.AddLast(novo);
+        }
+        #endregion
         static void Main(string[] args)
         {
             int opcao;
@@ -346,8 +363,8 @@ namespace XulambsFoods
                     2 => () => AlterarPedido(),
                     3 => () => RelatorioPedido(),
                     4 => () => FecharPedido(),
-                    5 => () => RelatorioCliente(),
-                    6 => () => AtualizarClientes(),
+                    5 => () => CadastrarCliente(),
+                    6 => () => MostrarCliente(),
                     _ => () => Pausa()
                 };
                 ac.Invoke();
@@ -355,22 +372,13 @@ namespace XulambsFoods
             } while (opcao != 0);
         }
 
-        private static void AtualizarClientes()
+        private static void MostrarCliente()
         {
-            Cabecalho();
-            foreach(Cliente c in clientes)
-            {
-                c.AtualizarCategoria();
-            }
-            Console.WriteLine("Clientes atualizados");
-        }
+            Console.Write("ID do cliente: ");
+            int id = LerInteiro();
+            Cliente cliente = Localizar(id, clientes);
+            ImprimirDados(cliente);
 
-        private static void RelatorioCliente()
-        {
-            Cabecalho();
-            int cod = LerInteiro();
-            Cliente cli = Localizar(cod, clientes);
-            Console.WriteLine(cli.ToString());
         }
     }
 }

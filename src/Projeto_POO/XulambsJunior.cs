@@ -8,13 +8,12 @@ namespace XulambsFoods
 {
     public class XulambsJunior : IFidelidade
     {
-        private const double MinPedido = 50;
+        private const double ValorMinimo = 50d;
         private const double DescontoFixo = 2.5;
 
-        public double DefinirDesconto(Pedido pedido)
+        public double DescontoPedido(Pedido pedido)
         {
-            double preco = pedido.PrecoAPagar();
-            return preco > MinPedido ? DescontoFixo : 0d;   
+            return (pedido.PrecoAPagar() > ValorMinimo) ? DescontoFixo : 0d;
         }
     }
 }

@@ -5,6 +5,7 @@ namespace XulambsFoods {
         private static int s_ultimoPedido=0;
         private int _idPedido;
         private DateOnly _data;
+        private double _desconto;
         protected LinkedList<IProduto> _produtos;
         private bool _aberto;
         private double _desconto;
@@ -18,7 +19,16 @@ namespace XulambsFoods {
             _desconto = 0d;
         }
 
-        
+        public double AplicarDesconto(double valor)
+        {
+            if (valor < 0)
+                throw new ArgumentOutOfRangeException();
+            if (_desconto != 0)
+                throw new InvalidOperationException();
+
+            _desconto = valor;
+            return _desconto;
+        }
         protected virtual void PodeAdicionar() {
             if (!_aberto)
                 throw new PedidoFechadoException();
@@ -48,20 +58,9 @@ namespace XulambsFoods {
         }
 
         public abstract double PrecoAPagar();
-
+        
         protected double GetDesconto()
         {
-            return _desconto;
-        }
-
-        public double AplicarDesconto(double valor)
-        {
-            if (valor < 0)
-                throw new ArgumentOutOfRangeException();
-            if (_desconto != 0)
-                throw new InvalidOperationException();
-
-            _desconto = valor;
             return _desconto;
         }
 
@@ -85,7 +84,7 @@ namespace XulambsFoods {
             {
                 relat.AppendLine($"{++i:D2} {prod.ToString()}");
             }
-            relat.AppendLine($"\nITENS: {ValorItens():C2}");
+            relat.AppendLine($"\nPRODUTOS: {ValorItens():C2}");
             relat.AppendLine($"DESCONTO: {_desconto:C2}");
             return relat.ToString();
         }

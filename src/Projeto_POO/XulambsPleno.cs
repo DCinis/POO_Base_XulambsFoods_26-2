@@ -8,11 +8,11 @@ namespace XulambsFoods
 {
     public class XulambsPleno : IFidelidade
     {
-        private const double DescontoProporcional = 0.1;
+        private const double ProporcaoDesconto = 0.1;
 
-        public double DefinirDesconto(Pedido pedido)
+        public double DescontoPedido(Pedido pedido)
         {
-            return pedido.PrecoAPagar() * DescontoProporcional;
+            return pedido.PrecoAPagar() * ProporcaoDesconto;
         }
     }
 }

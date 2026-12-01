@@ -8,32 +8,34 @@ namespace XulambsFoods
 {
     public interface IFidelidade
     {
-        public abstract double DefinirDesconto(Pedido pedido);
+        public abstract double DescontoPedido(Pedido pedido);
 
-        public static IFidelidade DefinirCategoria(Stack<Pedido> pedidos)
+        public static IFidelidade DefinirCategoria(Stack<Pedido> ped)
         {
-            double[] valores =  { 0, 29, 44, Double.PositiveInfinity };
-            int[] quantidades = { 0, 10, 20, Int32.MaxValue};
-
-            double quantidade = pedidos.Count;
-            double valorMedio = 0;
-            foreach (Pedido p in pedidos)
+            int quantidade = ped.Count;
+            double media = 0;
+            foreach (Pedido p in ped)
             {
-                valorMedio += p.PrecoAPagar();
+                media += p.PrecoAPagar();
             }
-            valorMedio = valorMedio / quantidade;
-            int pos = 3;
-            while(quantidade < quantidades[pos] ||
-                  valorMedio < valores[pos])
-            {
-                pos--;
-            }
-            return pos switch
+            media = media / quantidade;
+            return classificacao(quantidade, media) switch
             {
                 0 => new XulambsJunior(),
                 1 => new XulambsPleno(),
                 2 => new XulambsSenior()
             };
         }
+        private static int classificacao(int quant, double media)
+        {
+            double[] valores =  { 0, 29, 44, Double.MaxValue };
+            int[] quantidades = { 0, 10, 20, Int32.MaxValue };
+
+            int pos = 3;
+            while (quant < quantidades[pos] || media < valores[pos])
+                pos--;
+            return pos;
+        }
+
     }
 }
