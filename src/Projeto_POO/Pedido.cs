@@ -5,11 +5,11 @@ namespace XulambsFoods {
         private static int s_ultimoPedido=0;
         private int _idPedido;
         protected DateOnly _data;
-        private DateOnly _data;
+        
         private double _desconto;
         protected LinkedList<IProduto> _produtos;
         private bool _aberto;
-        private double _desconto;
+        
 
         public Pedido() {
             _produtos = new LinkedList<IProduto>();

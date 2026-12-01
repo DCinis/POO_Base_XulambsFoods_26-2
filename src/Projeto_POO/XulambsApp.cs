@@ -340,7 +340,7 @@ namespace XulambsFoods
             Console.Write("Id: ");
             int id = LerInteiro();
             Cliente novo = new Cliente(nome, id);
-            clientes.AddLast(novo);
+            clientes.Adicionar(novo);
         }
         #endregion
         static void Main(string[] args)

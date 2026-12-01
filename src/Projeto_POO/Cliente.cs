@@ -29,7 +29,7 @@ namespace XulambsFoods
 
         public void AtualizarCategoria()
         {
-            _categoria = .....
+            _categoria = IFidelidade.DefinirCategoria(_pedidos);
         }
 
         public int RegistrarPedido(Pedido novo)
@@ -72,9 +72,5 @@ namespace XulambsFoods
             return _id;
         }
 
-        public void AtualizarCategoria()
-        {
-            _categoria = IFidelidade.DefinirCategoria(_pedidos);
-        }
     }
 }
